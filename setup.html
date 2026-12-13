@@ -129,6 +129,7 @@ pre{background:#1a1d24;color:#e6e9f0;border-radius:12px;padding:12px;font-size:1
   <div class="tip">각 지역에서 <b>① 구 전체를 버튼 하나로</b> 하거나, <b>② 동을 골라</b> 버튼을 만들 수 있어요. 동 버튼과 '구 전체' 버튼을 같이 만들면, 구 전체 버튼에는 나머지 동이 들어가요.</div>
   <h3 style="margin:18px 0 0;font-size:16px">페이지 위쪽 지역 버튼</h3>
   <div id="groups"><p class="tip">아직 버튼이 없어요. 위에서 지역을 추가하세요.</p></div>
+  <p class="tip" id="many" hidden>버튼이 많으면 화면이 복잡해요. 4~6개 정도가 보기 좋아요. 가까운 동은 한꺼번에 골라 ② 버튼으로 묶어 보세요.</p>
   <label for="area">지역 이름 (짧게) <small>제목에 들어가요. 예: 반포·잠원</small></label><input type="text" id="area">
 </section>
 
@@ -181,18 +182,20 @@ $('addR').onclick=()=>{const c=$('sgg').value;if(!c||S.regions.some(r=>r.code===
 function drawRegions(){
   $('regions').innerHTML=S.regions.map((r,i)=>{const x=findR(r.code)||{d:[]};return `<div class="rg" data-i="${i}"><h3>${esc(r.name)} <small style="color:var(--mute);font-weight:500">코드 ${r.code}</small><button class="btn" type="button" data-del="${i}" style="min-height:34px;padding:4px 10px">지역 빼기</button></h3>
     <div class="row" style="margin-top:8px"><button class="btn" type="button" data-whole="${i}">① ${esc(shortN(x.n||r.name))} 전체를 버튼 하나로</button></div>
-    <div class="dongs" id="dg${i}">${x.d.map(d=>`<label><input type="checkbox" value="${esc(d)}">${esc(d)}</label>`).join('')}</div>
+    <div class="dongs" id="dg${i}">${[...new Set(x.d.map(d=>d.replace(/동\d+가$/,'동')))].map(d=>`<label><input type="checkbox" value="${esc(d)}">${esc(d)}</label>`).join('')}</div>
     <div class="row"><button class="btn main" type="button" data-pick="${i}">② 고른 동으로 버튼 만들기</button><button class="btn" type="button" data-each="${i}">고른 동을 하나씩 버튼으로</button></div></div>`}).join('');
 }
 $('regions').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.del!=null){const r=S.regions.splice(+d.del,1)[0];S.groups=S.groups.filter(g=>g.code!==r.code)}
   else if(d.whole!=null){const r=S.regions[+d.whole];if(!S.groups.some(g=>g.code===r.code&&!g.dongs.length)){const dong=S.groups.some(g=>g.code===r.code);S.groups.push({name:shortN(r.name)+(dong?' 기타':''),code:r.code,dongs:[]})}}
   else{const i=+(d.pick??d.each),r=S.regions[i],ch=[...document.querySelectorAll(`#dg${i} input:checked`)].map(x=>x.value);if(!ch.length){alert('동을 먼저 눌러서 골라 주세요');return}
-    const nm=ds=>ds.map(x=>x.replace(/\d*(동|가)$/,'')||x).join('·');
-    if(d.each!=null)ch.forEach(x=>S.groups.push({name:nm([x]),code:r.code,dongs:[x]}));else S.groups.push({name:nm(ch),code:r.code,dongs:ch});
+    const nm=ds=>ds.map(x=>{const b=x.replace(/\d*(동|가)$/,'');return b.length>=2?b:x}).join('·');
+    const add=(name,ds)=>{const g=S.groups.find(g=>g.name===name&&g.code===r.code&&g.dongs.length);if(g)g.dongs=[...new Set([...g.dongs,...ds])];else S.groups.push({name,code:r.code,dongs:ds})};
+    if(d.each!=null)ch.forEach(x=>add(nm([x]),[x]));else add(nm(ch),ch);
     document.querySelectorAll(`#dg${i} input:checked`).forEach(x=>x.checked=false)}
   drawRegions();drawGroups();upd()};
 function drawGroups(){
+  $('many').hidden=S.groups.length<=7;
   $('groups').innerHTML=S.groups.length?S.groups.map((g,i)=>`<div class="grp"><input type="text" value="${esc(g.name)}" data-n="${i}" aria-label="버튼 이름"><span>${g.dongs.length?esc(g.dongs.join(', ')):`${esc((S.regions.find(r=>r.code===g.code)||{}).name||g.code)} ${S.groups.some(h=>h!==g&&h.code===g.code)?'나머지 동':'전체'}`}</span><button type="button" data-up="${i}" aria-label="위로">↑</button><button type="button" data-x="${i}" aria-label="삭제">✕</button></div>`).join(''):'<p class="tip">아직 버튼이 없어요. 위에서 지역을 추가하세요.</p>';
 }
 $('groups').oninput=e=>{const n=e.target.dataset.n;if(n!=null){S.groups[+n].name=e.target.value;upd(true)}};
@@ -234,7 +237,7 @@ function loadCfg(c){if(!c||!c.office)return;F.forEach(f=>$(f).value=c.office[f]|
   S.color=c.color||S.color;S.logo=c.office.logo||'';S.photo=c.office.photo||'';S.regions=c.regions||[];
   if(S.logo){$('logoName').textContent=S.logo;$('logoImg').src=S.logo;$('logoImg').hidden=false}
   if(S.photo){$('photoName').textContent=S.photo;$('photoImg').src=S.photo;$('photoImg').hidden=false;$('pvP').src=S.photo}
-  S.groups=(c.groups||[]).map(g=>({name:g.name,code:g.code||'',dongs:g.dongs||[]}));
+  S.groups=[];(c.groups||[]).forEach(g=>{const ds=[...new Set((g.dongs||[]).map(d=>d.replace(/동\d+가$/,'동')))];const m=S.groups.find(h=>h.name===g.name&&h.code===(g.code||'')&&!!h.dongs.length===!!ds.length);if(m)m.dongs=[...new Set([...m.dongs,...ds])];else S.groups.push({name:g.name,code:g.code||'',dongs:ds})});
   if(!S.groups.length&&c.dongs)c.dongs.forEach(d=>{const n=d.group||d.name;let g=S.groups.find(x=>x.name===n);if(!g)S.groups.push(g={name:n,code:d.code||'',dongs:[]});if(d.code)g.code=d.code;else{g.dongs.push(d.name);if(!g.code&&S.regions.length===1)g.code=S.regions[0].code}});
   if(c.area){$('area').value=c.area;areaTouched=true}if(c.news&&c.news.extra)$('extra').value=c.news.extra.join(', ');
   drawRegions();drawGroups();upd()}

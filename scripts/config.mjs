@@ -35,7 +35,17 @@ export function loadConfig() {
       if (d.name && d.lat && d.lng && !d.code) coords[s(d.name)] = [+d.lat, +d.lng];
     }
   }
-  groups = groups.filter(g => g.name && (g.code || g.dongs.length));
+  // '당산동1가'처럼 나뉜 동은 '당산동' 하나로 봐요. 이름이 같은 버튼은 하나로 합쳐요.
+  const merged = [];
+  for (const g of groups) {
+    const had = g.dongs.length;
+    g.dongs = [...new Set(g.dongs.map(baseDong))].filter(d => !merged.some(m => m.name !== g.name && m.code === g.code && m.dongs.includes(d)));
+    if (!g.name || (had && !g.dongs.length) || !(g.code || g.dongs.length)) continue;
+    const same = merged.find(m => m.name === g.name && m.code === g.code && !!m.dongs.length === !!g.dongs.length);
+    if (same) { same.dongs = [...new Set([...same.dongs, ...g.dongs])]; same.news = [...new Set([...same.news, ...g.news])]; }
+    else merged.push(g);
+  }
+  groups = merged;
   if (!groups.length) groups = regions.map(r => ({ name: short(r.name) || r.code, code: r.code, dongs: [], news: [] }));
 
   const area = s(raw.area) || groups.map(g => g.name).slice(0, 3).join('·');
@@ -54,6 +64,8 @@ export function loadConfig() {
 }
 
 const s = v => (v == null ? '' : String(v)).trim();
+// '영등포동1가' → '영등포동' (을지로1가처럼 '동'이 없는 이름은 그대로)
+export const baseDong = d => String(d || '').replace(/동\d+가$/, '동');
 // '서울 서초구' → '서초구', '경기 수원시 영통구' → '영통구'
 export const short = name => (name || '').split(/\s+/).pop();
 

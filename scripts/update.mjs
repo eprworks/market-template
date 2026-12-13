@@ -2,7 +2,7 @@
 // GitHub Actions가 매일 새벽 실행해요. 지역은 config.json 에서 읽어요.
 // 직접 실행: SERVICE_KEY=... node scripts/update.mjs
 import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { loadConfig, groupOf, short, ROOT } from './config.mjs';
+import { loadConfig, groupOf, short, baseDong, ROOT } from './config.mjs';
 
 const cfg = loadConfig();
 if (!cfg.ready) { console.log('config.json 이 아직 비어 있어서 실거래가는 건너뛰어요. (설정 도우미로 만든 config.json 을 올려 주세요)'); process.exit(0); }
@@ -98,9 +98,10 @@ for (const { code: lawd, name } of cfg.regions) {
       await sleep(100);
     }
     for (const x of items) {
-      const g = groupOf(cfg, lawd, x.dong);
+      const dong = baseDong(x.dong);
+      const g = groupOf(cfg, lawd, dong);
       if (g < 0) continue;
-      full.push({ ...x, lawd, g, ym });
+      full.push({ ...x, dong, lawd, g, ym });
     }
   }
 }
