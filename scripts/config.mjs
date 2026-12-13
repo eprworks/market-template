@@ -54,7 +54,7 @@ export function loadConfig() {
 }
 
 const s = v => (v == null ? '' : String(v)).trim();
-// '서울 서초구' → '서초구', '경기 안양시 동안구' → '동안구'
+// '서울 서초구' → '서초구', '경기 수원시 영통구' → '영통구'
 export const short = name => (name || '').split(/\s+/).pop();
 
 // 거래 한 건이 어느 지역 버튼에 들어가는지 (없으면 -1 = 빼요)
