@@ -22,6 +22,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # 앞선 실행이 저장한 최신 자료부터 시작해요
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -40,8 +42,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p data && touch data/.keep && git add -A data
           git diff --cached --quiet || git commit -m "실거래가·뉴스 갱신 $(date -u +%F)"
-          git pull --rebase || true
+          git pull --rebase -X theirs || git rebase --abort || true
           git push || true
+          git diff --name-only --diff-filter=U | grep . && exit 1 || true
       - name: 페이지·카톡 미리보기 그림 만들기
         id: build
         run: node scripts/build.mjs
