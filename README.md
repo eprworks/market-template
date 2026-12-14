@@ -23,7 +23,8 @@
 ## 만드는 순서 (4단계)
 
 ### ① 내 저장소 만들기
-이 페이지 오른쪽 위 초록 버튼 **Use this template → Create a new repository**
+👉 **[여기를 눌러 내 저장소 만들기](https://github.com/eprworks/market-template/generate)** (GitHub 로그인 필요)
+또는 이 페이지 오른쪽 위 초록 **Code** 버튼 왼쪽의 **Use this template → Create a new repository**
 - Repository name: 영어로 (예: `hong-market`)
 - **Public** 선택 → **Create repository**
 
