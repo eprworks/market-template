@@ -8,6 +8,18 @@ export function loadConfig() {
   let raw = {};
   try { raw = JSON.parse(readFileSync(new URL('config.json', ROOT), 'utf8')); }
   catch (e) { console.log(`::error::config.json 을 읽지 못했어요. 쉼표나 따옴표가 빠졌는지 확인해 주세요. (${e.message})`); }
+  // 다운로드할 때 'config (1).json'처럼 이름이 바뀌어 올라온 경우: 빈 config.json 대신 그 파일을 써요
+  const filled = c => !!(c && c.office && String(c.office.name || '').trim() && (c.regions || []).length);
+  if (!filled(raw)) {
+    const alt = readdirSync(ROOT).filter(f => /^config\s*\(\d+\)\.json$/i.test(f))
+      .sort((a, b) => +b.match(/\d+/)[0] - +a.match(/\d+/)[0]);
+    for (const f of alt) {
+      try {
+        const c = JSON.parse(readFileSync(new URL(f, ROOT), 'utf8'));
+        if (filled(c)) { raw = c; console.log(`::warning::config.json 이 비어 있어서 '${f}' 를 대신 읽었어요. 파일 이름을 config.json 으로 바꿔 두면 좋아요.`); break; }
+      } catch {}
+    }
+  }
   const o = raw.office || {};
   const office = {
     name: s(o.name), ceo: s(o.ceo), position: s(o.position) || '대표 공인중개사',

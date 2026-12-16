@@ -30,12 +30,13 @@
 
 > 📷 캡처 자리: Use this template 버튼 / Public 선택 화면
 
-### ② 설정 두 가지
+### ② 설정 두 가지: 인증키 넣기 + Pages 켜기 (둘 다 꼭!)
 내 저장소 위쪽 **Settings** 탭에서
-1. 왼쪽 **Secrets and variables → Actions → New repository secret**
+1. **인증키 넣기**: 왼쪽 **Secrets and variables → Actions → New repository secret**
    - Name: `SERVICE_KEY` (그대로)
    - Secret: 공공데이터포털 인증키 붙여넣기 → **Add secret**
-2. 왼쪽 **Pages** → Source를 **GitHub Actions** 로 바꾸기 (그 아래 Configure 버튼은 누르지 않아요)
+2. **Pages 켜기**: 왼쪽 **Pages** → Build and deployment 아래 **Source**를 **GitHub Actions** 로 바꾸기 (저장 버튼은 없어요. 그 아래 Configure 버튼은 누르지 않아요)
+   - 이걸 빼먹으면 Actions에 빨간 ✕와 함께 `Get Pages site failed` 가 나와요
 
 > 📷 캡처 자리: Secrets 화면 / Pages Source 화면
 
@@ -67,6 +68,7 @@
 | Actions에 빨간 ✕, "SERVICE_KEY 가 없어요" | ②-1 다시 확인 (이름이 정확히 `SERVICE_KEY`) |
 | "인증키가 등록되지 않았어요" | 활용신청 뒤 1~2시간 기다리기, Decoding 키인지 확인 |
 | "최근 3년 거래가 0건" | 설정 도우미에서 지역을 다시 고르기 |
+| Actions에 빨간 ✕, "Get Pages site failed" / "Not Found" | ②-2 Pages 켜기 → Actions 탭에서 실패한 실행 클릭 → **Re-run jobs** |
 | 주소를 열면 404 | ②-2 Pages Source가 GitHub Actions 인지 확인 → Actions 탭에서 **Run workflow** |
 | 바꾼 내용이 안 보임 | 1~2분 뒤 새로고침. 그래도 같으면 Actions 탭 → 실거래가·뉴스·명함 갱신 → **Run workflow** |
 
