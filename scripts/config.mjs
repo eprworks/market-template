@@ -70,6 +70,7 @@ export function loadConfig() {
     map: raw.map || null,
     news: { queries: (n.queries || []).map(s).filter(Boolean), extra: (n.extra || []).map(s).filter(Boolean), general: (n.general || []).map(s).filter(Boolean) },
     siteUrl: s(raw.siteUrl),
+    shop: raw.shop === true,
   };
   cfg.ready = !!(office.name && regions.length);
   return cfg;

@@ -208,3 +208,6 @@ const parts = Array.from({ length: H_FILES }, () => ({}));
 for (const [k, v] of Object.entries(H)) parts[+k.split('|')[0] % H_FILES][k] = v;
 parts.forEach((p, n) => writeFileSync(new URL(`${n}.json`, HDIR), JSON.stringify({ base: out.base, H: p })));
 console.log('목록', D.length, '건, 최신 거래일', new Date(latest * 864e5).toISOString().slice(0, 10));
+
+// 상가 실거래가 (config.json 에 "shop": true 일 때만)
+if (cfg.shop) { const { runShop } = await import('./shop.mjs'); await runShop(cfg, KEY); }

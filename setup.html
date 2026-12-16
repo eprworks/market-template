@@ -137,6 +137,8 @@ pre{background:#1a1d24;color:#e6e9f0;border-radius:12px;padding:12px;font-size:1
   <h2><i>5</i>뉴스 검색어 더하기 <small style="font-weight:500;font-size:13px;color:var(--mute)">(선택)</small></h2>
   <p>지역 버튼 이름으로 뉴스를 자동으로 찾아요. 꼭 넣고 싶은 단지·역 이름이 있으면 쉼표로 적어 주세요.</p>
   <input type="text" id="extra" placeholder="예: 원베일리, 고속터미널역">
+  <label style="display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-weight:600"><input type="checkbox" id="shop" style="width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none"> 상가 실거래가 페이지도 만들기 (상가 전문이면 체크)</label>
+  <p class="tip" style="margin-top:4px">공공데이터포털에서 "국토교통부_상업업무용 부동산 매매 실거래가 자료"도 활용신청해 주세요. 인증키는 같은 키를 그대로 써요. 주소는 …/shop.html 이에요.</p>
 </section>
 
 <section class="step">
@@ -207,7 +209,7 @@ let areaTouched=false;$('area').oninput=()=>{areaTouched=true;upd(true)};
 
 // 결과
 const F=['name','ceo','position','phone','mobile','regNo','bizNo','address','kakao','slogan'];
-F.forEach(f=>$(f).oninput=()=>upd(true));$('callMobile').onchange=()=>upd(true);$('extra').oninput=()=>upd(true);
+F.forEach(f=>$(f).oninput=()=>upd(true));$('callMobile').onchange=()=>upd(true);$('extra').oninput=()=>upd(true);$('shop').onchange=()=>upd(true);
 function build(){
   const o={};F.forEach(f=>o[f]=$(f).value.trim());if(!o.position)o.position='대표 공인중개사';
   o.callMobile=$('callMobile').value==='1';o.logo=S.logo;o.photo=S.photo;
@@ -217,6 +219,7 @@ function build(){
   const extra=$('extra').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
   const c={office:o,area,color:S.color,regions:S.regions,groups};
   if(extra.length)c.news={extra};
+  if($('shop').checked)c.shop=true;
   return c;
 }
 function upd(soft){
@@ -239,7 +242,7 @@ function loadCfg(c){if(!c||!c.office)return;F.forEach(f=>$(f).value=c.office[f]|
   if(S.photo){$('photoName').textContent=S.photo;$('photoImg').src=S.photo;$('photoImg').hidden=false;$('pvP').src=S.photo}
   S.groups=[];(c.groups||[]).forEach(g=>{const ds=[...new Set((g.dongs||[]).map(d=>d.replace(/동\d+가$/,'동')))];const m=S.groups.find(h=>h.name===g.name&&h.code===(g.code||'')&&!!h.dongs.length===!!ds.length);if(m)m.dongs=[...new Set([...m.dongs,...ds])];else S.groups.push({name:g.name,code:g.code||'',dongs:ds})});
   if(!S.groups.length&&c.dongs)c.dongs.forEach(d=>{const n=d.group||d.name;let g=S.groups.find(x=>x.name===n);if(!g)S.groups.push(g={name:n,code:d.code||'',dongs:[]});if(d.code)g.code=d.code;else{g.dongs.push(d.name);if(!g.code&&S.regions.length===1)g.code=S.regions[0].code}});
-  if(c.area){$('area').value=c.area;areaTouched=true}if(c.news&&c.news.extra)$('extra').value=c.news.extra.join(', ');
+  if(c.area){$('area').value=c.area;areaTouched=true}if(c.news&&c.news.extra)$('extra').value=c.news.extra.join(', ');$('shop').checked=c.shop===true;
   drawRegions();drawGroups();upd()}
 $('load').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{loadCfg(JSON.parse(t))}catch(x){alert('config.json 을 읽지 못했어요')}})};
 fetch('config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.office&&c.office.name)loadCfg(c)}).catch(()=>{});
