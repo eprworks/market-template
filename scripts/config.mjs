@@ -11,8 +11,9 @@ export function loadConfig() {
   // 다운로드할 때 'config (1).json'처럼 이름이 바뀌어 올라온 경우: 빈 config.json 대신 그 파일을 써요
   const filled = c => !!(c && c.office && String(c.office.name || '').trim() && (c.regions || []).length);
   if (!filled(raw)) {
-    const alt = readdirSync(ROOT).filter(f => /^config\s*\(\d+\)\.json$/i.test(f))
-      .sort((a, b) => +b.match(/\d+/)[0] - +a.match(/\d+/)[0]);
+    // 'config (1).json', 'config 20261222.json', 'config-2.json' 처럼 이름이 바뀐 것도 찾아요 (예시 파일은 빼고)
+    const alt = readdirSync(ROOT).filter(f => /^config.+\.json$/i.test(f) && !/^config\.(example\.)?json$/i.test(f))
+      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
     for (const f of alt) {
       try {
         const c = JSON.parse(readFileSync(new URL(f, ROOT), 'utf8'));
@@ -32,6 +33,12 @@ export function loadConfig() {
   const find = (want, re) => (want && files.find(f => f.toLowerCase() === want.toLowerCase())) || files.find(f => re.test(f)) || '';
   office.logo = find(office.logo, /^logo\.(png|jpe?g|webp|svg|gif)$/i);
   office.photo = find(office.photo, /^(profile|photo)\.(png|jpe?g|webp)$/i);
+  // 설정에 적은 로고 이름과 올린 파일 이름이 다르면, 이름에 '로고'·'logo'가 들어간 그림을 써요
+  if (o.logo && !office.logo) {
+    const lg = files.filter(f => /로고|logo/i.test(f) && f !== office.photo);
+    if (lg.length === 1) { office.logo = lg[0]; console.log(`::warning::config.json 의 로고 '${o.logo}' 이 없어서 '${lg[0]}' 을 대신 썼어요.`); }
+    else console.log(`::warning::config.json 의 로고 '${o.logo}' 을 저장소에서 찾지 못했어요. 같은 이름으로 올려 주세요.`);
+  }
   // 설정에 적은 사진 이름과 올린 파일 이름이 다르면(예: '사진.png' ↔ '사진1.jpg'), 로고·카톡그림이 아닌 남은 사진 하나를 써요
   if (o.photo && !office.photo) {
     const rest = files.filter(f => f !== office.logo && !/^og/i.test(f) && /\.(png|jpe?g|webp)$/i.test(f));
