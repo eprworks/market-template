@@ -207,6 +207,24 @@ rmSync(HDIR, { recursive: true, force: true }); mkdirSync(HDIR, { recursive: tru
 const parts = Array.from({ length: H_FILES }, () => ({}));
 for (const [k, v] of Object.entries(H)) parts[+k.split('|')[0] % H_FILES][k] = v;
 parts.forEach((p, n) => writeFileSync(new URL(`${n}.json`, HDIR), JSON.stringify({ base: out.base, H: p })));
+// 명함(card.html) 단지 검색용: 최근 3년 전체 단지. 여기서 문제가 생겨도 위 자료 갱신은 그대로 진행돼요
+// A: [단지, 동 번호, 준공연도, [[면적, [이전 거래와 날짜 차이, 금액, 층, 직거래(1) ...]] ...]]. 해제된 거래는 빼요
+try {
+  const A = new Map(), dongs = [], dI = new Map();
+  for (const x of all) {
+    if (x.cancelled) continue;
+    const dk = `${x.lawd}|${x.dong}`, k = `${dk}|${x.apt}`, ar = Math.round(x.area);
+    if (!dI.has(dk)) { dI.set(dk, dongs.length); dongs.push(x.dong); }
+    if (!A.has(k)) A.set(k, { apt: x.apt, d: dI.get(dk), areas: new Map() });
+    const c = A.get(k); c.year = x.year;
+    if (!c.areas.has(ar)) c.areas.set(ar, { pd: base, f: [] });
+    const t = c.areas.get(ar);
+    t.f.push(x.day - t.pd, x.price, x.floor, x.direct ? 1 : 0); t.pd = x.day;
+  }
+  const list = [...A.values()].map(c => [c.apt, c.d, c.year, [...c.areas].sort((p, q) => p[0] - q[0]).map(([ar, t]) => [ar, t.f])]);
+  writeFileSync(new URL('search.json', DATA), JSON.stringify({ base: out.base, updated: out.updated, latest: latest - base, dongs, A: list }));
+  console.log('검색용 단지', list.length);
+} catch (e) { console.log(`::warning::검색용 자료를 만들지 못했어요 (${e.message})`); }
 console.log('목록', D.length, '건, 최신 거래일', new Date(latest * 864e5).toISOString().slice(0, 10));
 
 // 상가 실거래가 (config.json 에 "shop": true 일 때만)

@@ -33,7 +33,7 @@ if (site && !site.endsWith('/')) site += '/';
 
 // 페이지에 넣을 설정 (화면에 필요한 것만)
 const O = cfg.office;
-const client = { office: O, color: cfg.color, area: cfg.area, groups: cfg.groups.map(g => g.name), title: cfg.title, site, shop: cfg.shop };
+const client = { office: O, color: cfg.color, area: cfg.area, groups: cfg.groups.map(g => g.name), title: cfg.title, site, shop: cfg.shop, naver: cfg.naver };
 const inject = html => html.replace('/*CFG*/null', JSON.stringify(client).replace(/</g, '\\u003c'));
 const names = cfg.groups.map(g => g.name).join('·');
 const PAGES = {
@@ -65,6 +65,7 @@ for (const [file, p] of Object.entries(PAGES)) {
 for (const f of readdirSync(ROOT)) if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(f)) copy(f);
 copy('data/data.json', 'data.json');
 copy('data/news.json', 'news.json');
+copy('data/search.json', 'search.json');
 if (cfg.shop) copy('data/shop.json', 'shop.json');
 copy('data/h', 'h');
 copy('config.json');
