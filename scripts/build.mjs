@@ -39,11 +39,16 @@ const names = cfg.groups.map(g => g.name).join('·');
 const PAGES = {
   'index.html': { title: cfg.title, desc: cfg.description || `${O.name}에서 알려 드리는 ${names} 아파트 실거래가와 신고가. 지도에서 바로 확인하세요. 매일 새벽 갱신.`, og: 'og.png' },
   'news.html': { title: `${cfg.area} 부동산 뉴스`, desc: `${O.name}에서 매일 새벽 모아 드리는 ${names} 재건축·분양·시세 소식.`, og: 'og-news.png' },
-  'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
+  'card.html': { title: `${O.ceo ? `${O.ceo} 대표 ` : ''}모바일 명함 · ${O.name}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
 };
 if (cfg.shop) PAGES['shop.html'] = { title: `${cfg.area} 상가 실거래가`, desc: `${O.name}에서 알려 드리는 ${names} 상가·사무실·건물 매매 실거래가. 매일 새벽 갱신.`, og: 'og.png' };
 // 카톡은 그림 주소가 같으면 예전 그림을 계속 보여 줘요. 그림이 바뀌면 주소 뒤 값도 바뀌게 해요
-const ogKey = f => createHash('sha1').update(existsSync(new URL(f, ROOT)) ? readFileSync(new URL(f, ROOT)) : JSON.stringify(client)).digest('hex').slice(0, 8);
+const ogKey = f => {
+  const h = createHash('sha1'), has = n => n && existsSync(new URL(n, ROOT));
+  if (has(f)) h.update(readFileSync(new URL(f, ROOT)));
+  else { h.update(JSON.stringify(client) + read('scripts/og.html')); for (const n of [O.logo, O.photo]) if (has(n)) h.update(readFileSync(new URL(n, ROOT))); }
+  return h.digest('hex').slice(0, 8);
+};
 for (const [file, p] of Object.entries(PAGES)) {
   const url = site + (file === 'index.html' ? '' : file);
   const meta = [
@@ -72,11 +77,13 @@ copy('config.json');
 
 // 카톡 미리보기 그림: 직접 올린 og*.png 가 있으면 그것을 쓰고, 없으면 크롬으로 만들어요
 const chrome = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].find(b => { try { execFileSync('which', [b], { stdio: 'ignore' }); return true; } catch { return false; } });
+const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
+const logoData = O.logo ? `data:${mime[O.logo.split('.').pop().toLowerCase()]};base64,${readFileSync(new URL(O.logo, ROOT)).toString('base64')}` : null;
 for (const [type, file] of [['market', 'og.png'], ['news', 'og-news.png'], ['card', 'og-card.png']]) {
   if (existsSync(new URL(file, ROOT))) { console.log(`${file}: 직접 올린 그림을 써요`); continue; }
   if (!chrome) { console.log(`::warning::크롬이 없어서 ${file} 을 만들지 못했어요`); continue; }
   const tmp = new URL(`.og-${type}.html`, ROOT);
-  writeFileSync(tmp, inject(read('scripts/og.html')).replace(`/*TYPE*/'market'`, JSON.stringify(type)));
+  writeFileSync(tmp, inject(read('scripts/og.html')).replace(`/*TYPE*/'market'`, JSON.stringify(type)).replace('/*LOGO*/null', () => JSON.stringify(logoData)));
   try {
     execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
       '--window-size=1200,630', '--virtual-time-budget=15000', '--run-all-compositor-stages-before-draw',
