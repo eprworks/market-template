@@ -64,10 +64,16 @@ pre{background:#1a1d24;color:#e6e9f0;border-radius:12px;padding:12px;font-size:1
 .pvh span{display:inline-block;background:var(--on);color:var(--pink2);border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px}
 .pvc{border-radius:16px;background:linear-gradient(160deg,var(--paper),var(--paper2));color:var(--wine);text-align:center;padding:16px 10px;font-family:"Noto Serif KR",serif;box-shadow:0 8px 20px -10px rgba(0,0,0,.4);position:relative}
 .pvc::before{content:"";position:absolute;inset:6px;border:1px solid color-mix(in srgb,var(--pink) 45%,transparent);border-radius:11px}
-.pvc img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #fff}
-.pvc .n{font-weight:900;font-size:16px;margin-top:6px}
-.pvc .p{font-size:11px;color:var(--deep);margin-top:6px}
-.pvc .c{font-weight:700;font-size:17px;letter-spacing:.1em}
+.pvc .b{display:flex;align-items:center;justify-content:center;gap:6px;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--pink) 40%,transparent)}
+.pvc .b img{height:20px;max-width:44px;object-fit:contain}
+.pvc .n{font-weight:900;font-size:15px;line-height:1.3;word-break:keep-all}
+.pvc .s{font-size:8px;letter-spacing:.16em;color:var(--deep)}
+.pvc .w{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;text-align:left}
+.pvc .w img{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 0 0 1px var(--pink);flex:none}
+.pvc .p{font-size:10px;color:var(--deep)}
+.pvc .c{font-weight:700;font-size:17px;letter-spacing:.1em;line-height:1.3}
+.pvc .t{font:700 11px/1.5 Pretendard,sans-serif;white-space:nowrap}
+.pvc [hidden]{display:none}
 .pvb{margin-top:8px;border-radius:12px;background:linear-gradient(170deg,var(--wine),var(--wine2));color:var(--gold);font-size:12px;padding:10px;font-family:"Noto Serif KR",serif}
 </style>
 </head>
@@ -113,7 +119,7 @@ pre{background:#1a1d24;color:#e6e9f0;border-radius:12px;padding:12px;font-size:1
   <div class="sw" id="sw"></div>
   <div class="pv" style="margin-top:14px">
     <div class="pvh"><small id="pvN">사무소 이름</small><b id="pvA">우리 동네 아파트<br>실거래가 · 신고가</b><span>시세 상담</span></div>
-    <div><div class="pvc"><img id="pvP" hidden alt=""><div class="n" id="pvN2">사무소 이름</div><div class="p" id="pvPos">대표 공인중개사</div><div class="c" id="pvC"></div></div><div class="pvb">▲ 오늘의 신고가</div></div>
+    <div><div class="pvc"><div class="b"><img id="pvL" hidden alt=""><div><div class="n" id="pvN2">사무소 이름</div><div class="s" id="pvS"></div></div></div><div class="w"><img id="pvP" hidden alt=""><div><div class="p" id="pvPos">대표 공인중개사</div><div class="c" id="pvC"></div><div class="t" id="pvT"></div></div></div></div><div class="pvb">뒷면 · 최근 신고가</div></div>
   </div>
 </section>
 
@@ -166,7 +172,7 @@ $('sw').onclick=e=>{const b=e.target.closest('button');if(b){S.color=b.dataset.c
 
 // 파일
 function pickFile(kind){const f=$(kind+'File').files[0];if(!f)return;
-  if(/[\/\\]/.test(f.name)){return}S[kind]=f.name;const u=URL.createObjectURL(f);$(kind+'Img').src=u;$(kind+'Img').hidden=false;$(kind+'Name').textContent=f.name;if(kind==='photo'){$('pvP').src=u}upd()}
+  if(/[\/\\]/.test(f.name)){return}S[kind]=f.name;const u=URL.createObjectURL(f);$(kind+'Img').src=u;$(kind+'Img').hidden=false;$(kind+'Name').textContent=f.name;$(kind==='photo'?'pvP':'pvL').src=u;upd()}
 $('logoFile').onchange=()=>pickFile('logo');$('photoFile').onchange=()=>pickFile('photo');
 $('logoClear').onclick=()=>{S.logo='';$('logoImg').hidden=true;$('logoName').textContent='PNG 권장 (배경 투명)';upd()};
 $('photoClear').onclick=()=>{S.photo='';$('photoImg').hidden=true;$('photoName').textContent='JPG / PNG';upd()};
@@ -227,7 +233,7 @@ function upd(soft){
   T.theme(S.color);if(!soft)drawSw();
   const c=build();$('out').textContent=JSON.stringify(c,null,2);
   $('pvN').textContent=$('pvN2').textContent=c.office.name||'사무소 이름';$('pvPos').textContent=c.office.position;$('pvC').textContent=c.office.ceo;
-  $('pvA').innerHTML=`${esc(c.area||'우리 동네')} 아파트<br>실거래가 · 신고가`;$('pvP').hidden=!S.photo;
+  $('pvA').innerHTML=`${esc(c.area||'우리 동네')} 아파트<br>실거래가 · 신고가`;$('pvP').hidden=!S.photo;$('pvL').hidden=!S.logo;$('pvS').textContent=c.office.slogan||'';$('pvT').textContent=c.office.mobile||c.office.phone||'';
   const miss=[!c.office.name&&'사무소 이름',!c.regions.length&&'지역'].filter(Boolean);
   $('msg').textContent=miss.length?`아직 비어 있어요: ${miss.join(', ')}`:`준비됐어요! 받은 config.json${S.logo||S.photo?'과 '+[S.logo,S.photo].filter(Boolean).join(', '):''} 파일을 저장소에 올리세요.`;
 }
@@ -238,7 +244,7 @@ $('dl').onclick=()=>{const c=build();const miss=[!c.office.name&&'사무소 이�
 // 예전 설정 불러오기 (내 사이트의 setup.html 이면 지금 설정을 자동으로 불러와요)
 function loadCfg(c){if(!c||!c.office)return;F.forEach(f=>$(f).value=c.office[f]||'');$('callMobile').value=c.office.callMobile===false?'0':'1';
   S.color=c.color||S.color;S.logo=c.office.logo||'';S.photo=c.office.photo||'';S.regions=c.regions||[];
-  if(S.logo){$('logoName').textContent=S.logo;$('logoImg').src=S.logo;$('logoImg').hidden=false}
+  if(S.logo){$('logoName').textContent=S.logo;$('logoImg').src=$('pvL').src=S.logo;$('logoImg').hidden=false}
   if(S.photo){$('photoName').textContent=S.photo;$('photoImg').src=S.photo;$('photoImg').hidden=false;$('pvP').src=S.photo}
   S.groups=[];(c.groups||[]).forEach(g=>{const ds=[...new Set((g.dongs||[]).map(d=>d.replace(/동\d+가$/,'동')))];const m=S.groups.find(h=>h.name===g.name&&h.code===(g.code||'')&&!!h.dongs.length===!!ds.length);if(m)m.dongs=[...new Set([...m.dongs,...ds])];else S.groups.push({name:g.name,code:g.code||'',dongs:ds})});
   if(!S.groups.length&&c.dongs)c.dongs.forEach(d=>{const n=d.group||d.name;let g=S.groups.find(x=>x.name===n);if(!g)S.groups.push(g={name:n,code:d.code||'',dongs:[]});if(d.code)g.code=d.code;else{g.dongs.push(d.name);if(!g.code&&S.regions.length===1)g.code=S.regions[0].code}});
