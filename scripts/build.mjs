@@ -2,6 +2,7 @@
 // GitHub Actions가 이 _site 폴더를 GitHub Pages로 올려요.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync, cpSync, readdirSync, unlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, ROOT } from './config.mjs';
 
@@ -32,7 +33,7 @@ if (site && !site.endsWith('/')) site += '/';
 
 // 페이지에 넣을 설정 (화면에 필요한 것만)
 const O = cfg.office;
-const client = { office: O, color: cfg.color, area: cfg.area, groups: cfg.groups.map(g => g.name), title: cfg.title, site, shop: cfg.shop };
+const client = { office: O, color: cfg.color, area: cfg.area, groups: cfg.groups.map(g => g.name), title: cfg.title, site, shop: cfg.shop, naver: cfg.naver };
 const inject = html => html.replace('/*CFG*/null', JSON.stringify(client).replace(/</g, '\\u003c'));
 const names = cfg.groups.map(g => g.name).join('·');
 const PAGES = {
@@ -41,6 +42,8 @@ const PAGES = {
   'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
 };
 if (cfg.shop) PAGES['shop.html'] = { title: `${cfg.area} 상가 실거래가`, desc: `${O.name}에서 알려 드리는 ${names} 상가·사무실·건물 매매 실거래가. 매일 새벽 갱신.`, og: 'og.png' };
+// 카톡은 그림 주소가 같으면 예전 그림을 계속 보여 줘요. 그림이 바뀌면 주소 뒤 값도 바뀌게 해요
+const ogKey = f => createHash('sha1').update(existsSync(new URL(f, ROOT)) ? readFileSync(new URL(f, ROOT)) : JSON.stringify(client)).digest('hex').slice(0, 8);
 for (const [file, p] of Object.entries(PAGES)) {
   const url = site + (file === 'index.html' ? '' : file);
   const meta = [
@@ -50,7 +53,7 @@ for (const [file, p] of Object.entries(PAGES)) {
     `<meta property="og:site_name" content="${attr(O.name)}">`,
     `<meta property="og:title" content="${attr(p.title)}">`,
     `<meta property="og:description" content="${attr(p.desc)}">`,
-    `<meta property="og:image" content="${attr(site + p.og)}">`,
+    `<meta property="og:image" content="${attr(`${site}${p.og}?k=${ogKey(p.og)}`)}">`,
     `<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ].filter(Boolean).join('\n');
@@ -62,6 +65,7 @@ for (const [file, p] of Object.entries(PAGES)) {
 for (const f of readdirSync(ROOT)) if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(f)) copy(f);
 copy('data/data.json', 'data.json');
 copy('data/news.json', 'news.json');
+copy('data/search.json', 'search.json');
 if (cfg.shop) copy('data/shop.json', 'shop.json');
 copy('data/h', 'h');
 copy('config.json');

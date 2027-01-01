@@ -27,6 +27,7 @@ export function loadConfig() {
     regNo: s(o.regNo), bizNo: s(o.bizNo), address: s(o.address), mapQuery: s(o.mapQuery),
     phone: s(o.phone), mobile: s(o.mobile), kakao: s(o.kakao), slogan: s(o.slogan),
     logo: s(o.logo), photo: s(o.photo), blog: s(o.blog), callMobile: o.callMobile !== false,
+    lat: +o.lat || 0, lng: +o.lng || 0,
   };
   // 그림 파일: config에 이름이 없으면 logo.* / profile.* 를 찾아요
   const files = readdirSync(ROOT).filter(f => /\.(png|jpe?g|webp|gif|svg)$/i.test(f));
@@ -84,6 +85,7 @@ export function loadConfig() {
     news: { queries: (n.queries || []).map(s).filter(Boolean), extra: (n.extra || []).map(s).filter(Boolean), general: (n.general || []).map(s).filter(Boolean) },
     siteUrl: s(raw.siteUrl),
     shop: raw.shop === true,
+    naver: raw.naver || {},
   };
   cfg.ready = !!(office.name && regions.length);
   return cfg;
